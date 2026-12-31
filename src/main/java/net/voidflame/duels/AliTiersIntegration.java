@@ -104,7 +104,7 @@ public final class AliTiersIntegration implements Listener {
         boolean accepted = switch (rawType.toString()) {
             case "DIRECT_CHALLENGE" -> {
                 Player target = secondId == null ? null : Bukkit.getPlayer(secondId);
-                yield target != null && plugin.matchManager().startDirect(first, target, kit);
+                yield target != null && plugin.matchManager().startDirectChallenge(first, target, kit);
             }
             case "RANDOM_CHALLENGE" -> plugin.matchManager().joinRandomChallenge(first, kit);
             case "TIER_DEFENSE" -> {
