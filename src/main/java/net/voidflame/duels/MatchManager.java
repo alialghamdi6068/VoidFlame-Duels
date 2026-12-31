@@ -96,6 +96,21 @@ public final class MatchManager implements Listener {
     }
 
     public boolean startDirect(Player a, Player b, KitType kit) {
+        return startDirect(a, b, kit, Match.SpecialType.NONE, null);
+    }
+
+    public boolean startRequested(Player sender, Player target, DuelRequestManager.Request request) {
+        if (request == null) return false;
+        Match.SpecialType special = switch (request.type()) {
+            case NORMAL -> Match.SpecialType.NONE;
+            case DIRECT_CHALLENGE -> Match.SpecialType.DIRECT_CHALLENGE;
+            case TIER_DEFENSE -> Match.SpecialType.TIER_DEFENSE;
+        };
+        return startDirect(sender, target, request.kit(), special, request.specialPlayer());
+    }
+
+    private boolean startDirect(Player a, Player b, KitType kit,
+                                Match.SpecialType specialType, UUID specialPlayer) {
         if (a == null || b == null || kit == null || !queues.isKitEnabled(kit)) return false;
         if (a.equals(b) || !a.isOnline() || !b.isOnline()
                 || isInMatch(a.getUniqueId()) || isInMatch(b.getUniqueId())
@@ -117,6 +132,13 @@ public final class MatchManager implements Listener {
 
         Match match = new Match(plugin, this, a.getUniqueId(), b.getUniqueId(), kit, arena,
                 PlayerSnapshot.capture(a), PlayerSnapshot.capture(b));
+        switch (specialType) {
+            case DIRECT_CHALLENGE -> match.markDirectChallenge();
+            case TIER_DEFENSE -> match.markTierDefense(specialPlayer);
+            case NONE -> { }
+            case RANDOM_CHALLENGE, TIER_TEST -> throw new IllegalArgumentException(
+                    "This match type must use its dedicated matchmaking entry point.");
+        }
         matches.put(a.getUniqueId(), match);
         matches.put(b.getUniqueId(), match);
         audit("DUEL_START", match.matchId().toString(), "players=" + a.getUniqueId() + "," + b.getUniqueId() + "|kit=" + kit + "|arena=" + arena.name());
