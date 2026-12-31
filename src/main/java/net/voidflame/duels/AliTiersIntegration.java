@@ -106,7 +106,7 @@ public final class AliTiersIntegration implements Listener {
                 Player target = secondId == null ? null : Bukkit.getPlayer(secondId);
                 yield target != null && plugin.matchManager().startDirect(first, target, kit);
             }
-            case "RANDOM_CHALLENGE" -> plugin.queueManager().join(first, kit, false);
+            case "RANDOM_CHALLENGE" -> plugin.matchManager().joinRandomChallenge(first, kit);
             case "TIER_DEFENSE" -> {
                 Player defender = secondId == null ? null : Bukkit.getPlayer(secondId);
                 yield defender != null && plugin.matchManager().startTierDefense(first, defender, kit);
