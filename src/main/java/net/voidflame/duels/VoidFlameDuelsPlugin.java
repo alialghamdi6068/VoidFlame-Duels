@@ -32,6 +32,7 @@ public final class VoidFlameDuelsPlugin extends JavaPlugin implements Listener {
     private MatchExploitGuard matchExploitGuard;
     private FfaManager ffaManager;
     private DuelsAdminMenu duelsAdminMenu;
+    private AliTiersIntegration tierIntegration;
 
     @Override
     public void onEnable() {
@@ -66,6 +67,8 @@ public final class VoidFlameDuelsPlugin extends JavaPlugin implements Listener {
         rematches = new RematchManager(this);
         queueManager = new QueueManager(this);
         matchManager = new MatchManager(this, queueManager, arenaManager, kitManager);
+        tierIntegration = new AliTiersIntegration(this);
+        tierIntegration.enable();
         menu = new DuelMenu(this);
         nativeMenus = new NativeDialogMenus(this);
         bedrockMenus = new BedrockFormMenus(this);
@@ -316,4 +319,5 @@ public final class VoidFlameDuelsPlugin extends JavaPlugin implements Listener {
     public PlayerSettings playerSettings() { return playerSettings; }
     public CombatTagManager combatTagManager() { return combatTagManager; }
     public FfaManager ffaManager() { return ffaManager; }
+    public AliTiersIntegration tierIntegration() { return tierIntegration; }
 }
