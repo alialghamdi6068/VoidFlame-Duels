@@ -94,6 +94,7 @@ public final class AliTiersIntegration implements Listener {
         Object rawType = invoke(event, "matchType");
         if (firstId == null || kitName == null || rawType == null) return;
         Player first = Bukkit.getPlayer(firstId);
+        Player second = secondId == null ? null : Bukkit.getPlayer(secondId);
         if (first == null || !first.isOnline()) return;
         KitType kit = parseKit(kitName);
         if (kit == null) {
@@ -102,18 +103,32 @@ public final class AliTiersIntegration implements Listener {
         }
 
         boolean accepted = switch (rawType.toString()) {
-            case "DIRECT_CHALLENGE" -> {
-                Player target = secondId == null ? null : Bukkit.getPlayer(secondId);
-                yield target != null && plugin.matchManager().startDirectChallenge(first, target, kit);
-            }
+            case "DIRECT_CHALLENGE" -> second != null && plugin.requests().send(first, second, kit,
+                    DuelRequestManager.RequestType.DIRECT_CHALLENGE, null);
             case "RANDOM_CHALLENGE" -> plugin.matchManager().joinRandomChallenge(first, kit);
-            case "TIER_DEFENSE" -> {
-                Player defender = secondId == null ? null : Bukkit.getPlayer(secondId);
-                yield defender != null && plugin.matchManager().startTierDefense(first, defender, kit);
-            }
+            case "TIER_DEFENSE" -> second != null && plugin.requests().send(first, second, kit,
+                    DuelRequestManager.RequestType.TIER_DEFENSE, second.getUniqueId());
             default -> false;
         };
-        if (accepted) invoke(event, "markHandled");
+        if (accepted) {
+            invoke(event, "markHandled");
+            if (second != null) {
+                second.sendMessage("§d" + first.getName() + " challenged you in " + kit.name() + ". Use /accept or /deny.");
+                first.sendMessage("§aChallenge request sent to " + second.getName() + ".");
+            } else {
+                first.sendMessage("§aRandom " + kit.name() + " challenge joined.");
+            }
+        }
+    }
+
+    public void cancelRequest(DuelRequestManager.Request request) {
+        if (request == null || tiersPlugin == null || !tiersPlugin.isEnabled()
+                || request.type() != DuelRequestManager.RequestType.TIER_DEFENSE) return;
+        try {
+            cancelTierDefense.invoke(tiersPlugin, request.specialPlayer(), request.sender(), request.kit().name());
+        } catch (ReflectiveOperationException ex) {
+            plugin.getLogger().warning("Could not cancel a denied or expired tier-defense request: " + ex.getMessage());
+        }
     }
 
     public void recordCompletedMatch(Match match, UUID winner) {
