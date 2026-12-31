@@ -20,6 +20,8 @@ public final class Match {
     private long startedAt;
     private int countdownTask = -1;
     private int limitTask = -1;
+    private SpecialType specialType = SpecialType.NONE;
+    private UUID specialPlayer;
 
     public Match(VoidFlameDuelsPlugin plugin, MatchManager manager, UUID first, UUID second, KitType kit, Arena arena,
                  PlayerSnapshot firstSnapshot, PlayerSnapshot secondSnapshot) {
@@ -143,6 +145,12 @@ public final class Match {
     }
 
     void transition(MatchState next) { state = next; }
+
+    public enum SpecialType { NONE, TIER_TEST, TIER_DEFENSE }
+    void markTierTest(UUID applicant) { specialType = SpecialType.TIER_TEST; specialPlayer = applicant; }
+    void markTierDefense(UUID defender) { specialType = SpecialType.TIER_DEFENSE; specialPlayer = defender; }
+    public SpecialType specialType() { return specialType; }
+    public UUID specialPlayer() { return specialPlayer; }
 
     private void cancelTasks() {
         if (countdownTask != -1) plugin.getServer().getScheduler().cancelTask(countdownTask);
