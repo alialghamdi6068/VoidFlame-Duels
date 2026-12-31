@@ -146,7 +146,9 @@ public final class Match {
 
     void transition(MatchState next) { state = next; }
 
-    public enum SpecialType { NONE, TIER_TEST, TIER_DEFENSE }
+    public enum SpecialType { NONE, DIRECT_CHALLENGE, RANDOM_CHALLENGE, TIER_TEST, TIER_DEFENSE }
+    void markDirectChallenge() { specialType = SpecialType.DIRECT_CHALLENGE; specialPlayer = null; }
+    void markRandomChallenge() { specialType = SpecialType.RANDOM_CHALLENGE; specialPlayer = null; }
     void markTierTest(UUID applicant) { specialType = SpecialType.TIER_TEST; specialPlayer = applicant; }
     void markTierDefense(UUID defender) { specialType = SpecialType.TIER_DEFENSE; specialPlayer = defender; }
     public SpecialType specialType() { return specialType; }
