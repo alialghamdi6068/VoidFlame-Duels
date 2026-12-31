@@ -7,7 +7,7 @@ website: https://github.com/alialghamdi6068/VoidFlame-Duels
 api-version: '26.2'
 load: POSTWORLD
 depend: [VoidFlame-Core]
-softdepend: [DonutQuickActions, PlaceholderAPI, floodgate]
+softdepend: [DonutQuickActions, PlaceholderAPI, floodgate, Ali-Tiers]
 
 commands:
   duel:
