@@ -32,6 +32,7 @@ public final class MatchManager implements Listener {
     private final Map<UUID, PlayerSnapshot> pendingRestores = new ConcurrentHashMap<>();
     private final Map<UUID, Long> disconnectTokens = new ConcurrentHashMap<>();
     private final java.util.Set<UUID> pendingResults = ConcurrentHashMap.newKeySet();
+    private final java.util.Set<UUID> randomChallengePlayers = ConcurrentHashMap.newKeySet();
 
     public MatchManager(VoidFlameDuelsPlugin plugin, QueueManager queues, ArenaManager arenas, KitManager kits) {
         this.plugin = plugin;
@@ -77,10 +78,18 @@ public final class MatchManager implements Listener {
                     queues.requeue(pair[0], kit, false);
                     continue;
                 }
+                boolean firstRandom = randomChallengePlayers.remove(pair[0]);
+                boolean secondRandom = randomChallengePlayers.remove(pair[1]);
                 if (!startDirect(a, b, kit)) {
                     queues.requeue(pair[0], kit, false);
                     queues.requeue(pair[1], kit, false);
+                    if (firstRandom) randomChallengePlayers.add(pair[0]);
+                    if (secondRandom) randomChallengePlayers.add(pair[1]);
                     break;
+                }
+                if (firstRandom || secondRandom) {
+                    Match started = matches.get(pair[0]);
+                    if (started != null) started.markRandomChallenge();
                 }
             }
         }
@@ -114,6 +123,24 @@ public final class MatchManager implements Listener {
         match.start();
 
         return true;
+    }
+
+    public boolean startDirectChallenge(Player challenger, Player target, KitType kit) {
+        if (!startDirect(challenger, target, kit)) return false;
+        Match match = matches.get(challenger.getUniqueId());
+        if (match == null) return false;
+        match.markDirectChallenge();
+        return true;
+    }
+
+    public boolean joinRandomChallenge(Player player, KitType kit) {
+        if (!queues.join(player, kit, false)) return false;
+        randomChallengePlayers.add(player.getUniqueId());
+        return true;
+    }
+
+    public void clearRandomChallenge(UUID playerId) {
+        randomChallengePlayers.remove(playerId);
     }
 
     public boolean startTierTest(Player applicant, Player tester, KitType kit) {
@@ -397,6 +424,8 @@ public final class MatchManager implements Listener {
 
         String matchType = switch (match.specialType()) {
             case TIER_TEST -> "TIER_TEST";
+            case DIRECT_CHALLENGE -> "DIRECT_CHALLENGE";
+            case RANDOM_CHALLENGE -> "RANDOM_CHALLENGE";
             case TIER_DEFENSE -> "TIER_DEFENSE";
             case NONE -> "DUEL";
         };
