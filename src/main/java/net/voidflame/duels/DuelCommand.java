@@ -40,7 +40,6 @@ public final class DuelCommand implements CommandExecutor, TabCompleter {
         if (args.length == 0) { plugin.menu().open(p); return true; }
         if (args[0].equalsIgnoreCase("leave")) {
             p.sendMessage(plugin.queueManager().leave(p) ? plugin.message("left-queue") : plugin.message("not-queued"));
-            
             return true;
         }
         boolean ranked = false;
@@ -78,7 +77,6 @@ public final class DuelCommand implements CommandExecutor, TabCompleter {
         p.sendMessage(ok
                 ? plugin.message("joined-queue").replace("<kit>", pretty(kit)).replace("<type>", queueType)
                 : ChatColor.RED + "This queue is unavailable for the selected kit right now.");
-        
         return true;
     }
 
@@ -89,11 +87,10 @@ public final class DuelCommand implements CommandExecutor, TabCompleter {
             if (sender == null) { p.sendMessage(plugin.message("player-not-found")); return true; }
             DuelRequestManager.Request request = plugin.requests().getFrom(p, sender);
             if (request == null) { p.sendMessage(plugin.message("request-expired")); return true; }
-            if (!plugin.matchManager().startDirect(p, sender, request.kit())) {
+            if (!acceptRequest(p, sender, request)) {
                 p.sendMessage(plugin.message("duel-start-failed"));
                 return true;
             }
-            plugin.requests().remove(p);
             p.sendMessage(plugin.message("request-accepted"));
             return true;
         }
@@ -129,15 +126,28 @@ public final class DuelCommand implements CommandExecutor, TabCompleter {
         }
         if (!plugin.playerSettings().duelRequests(p) || !plugin.playerSettings().duelRequests(sender)) {
             plugin.requests().remove(p);
+            cancelSpecial(request);
             p.sendMessage(plugin.message("duel-unavailable"));
             return true;
         }
-        if (!plugin.matchManager().startDirect(p, sender, request.kit())) {
+        if (!acceptRequest(p, sender, request)) {
             p.sendMessage(plugin.message("duel-start-failed"));
             return true;
         }
-        plugin.requests().remove(p);
         p.sendMessage(plugin.message("request-accepted"));
+        return true;
+    }
+
+    private boolean acceptRequest(Player target, Player sender, DuelRequestManager.Request request) {
+        if (!plugin.matchManager().startDirect(target, sender, request.kit())) return false;
+        Match match = plugin.matchManager().get(target.getUniqueId());
+        if (match == null) return false;
+        switch (request.type()) {
+            case DIRECT_CHALLENGE -> match.markDirectChallenge();
+            case TIER_DEFENSE -> match.markTierDefense(request.specialPlayer());
+            case NORMAL -> { }
+        }
+        plugin.requests().remove(target);
         return true;
     }
 
@@ -157,15 +167,19 @@ public final class DuelCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         plugin.requests().remove(p);
+        cancelSpecial(request);
         p.sendMessage(ChatColor.GRAY + "Duel request denied.");
         sender.sendMessage(ChatColor.RED + p.getName() + " denied your duel request.");
         return true;
     }
 
+    private void cancelSpecial(DuelRequestManager.Request request) {
+        if (plugin.tierIntegration() != null) plugin.tierIntegration().cancelRequest(request);
+    }
+
     private boolean leave(Player p) {
         if (plugin.queueManager().leave(p)) {
             p.sendMessage(plugin.message("left-queue"));
-            
             return true;
         }
         Match active = plugin.matchManager().get(p.getUniqueId());
