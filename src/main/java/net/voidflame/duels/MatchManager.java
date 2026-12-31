@@ -395,6 +395,11 @@ public final class MatchManager implements Listener {
                 .getRegistration(net.voidflame.core.storage.PlayerProfileService.class);
         var profiles = profileRegistration == null ? null : profileRegistration.getProvider();
 
+        String matchType = switch (match.specialType()) {
+            case TIER_TEST -> "TIER_TEST";
+            case TIER_DEFENSE -> "TIER_DEFENSE";
+            case NONE -> "DUEL";
+        };
         CompletableFuture<Void> persisted = registration.getProvider().recordAsync(
                 new net.voidflame.core.api.MatchResultService.MatchResult(
                         match.matchId(),
