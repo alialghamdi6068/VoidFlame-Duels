@@ -114,6 +114,7 @@ public final class QueueManager implements Listener {
 
     public synchronized boolean leave(UUID id) {
         QueueEntry entry = playerQueues.remove(id);
+        if (plugin.matchManager() != null) plugin.matchManager().clearRandomChallenge(id);
         return entry != null && queues.get(entry.kit()).remove(id) != null;
     }
 
