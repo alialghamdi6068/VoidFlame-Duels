@@ -139,14 +139,7 @@ public final class DuelCommand implements CommandExecutor, TabCompleter {
     }
 
     private boolean acceptRequest(Player target, Player sender, DuelRequestManager.Request request) {
-        if (!plugin.matchManager().startDirect(target, sender, request.kit())) return false;
-        Match match = plugin.matchManager().get(target.getUniqueId());
-        if (match == null) return false;
-        switch (request.type()) {
-            case DIRECT_CHALLENGE -> match.markDirectChallenge();
-            case TIER_DEFENSE -> match.markTierDefense(request.specialPlayer());
-            case NORMAL -> { }
-        }
+        if (!plugin.matchManager().startRequested(sender, target, request)) return false;
         plugin.requests().remove(target);
         return true;
     }
