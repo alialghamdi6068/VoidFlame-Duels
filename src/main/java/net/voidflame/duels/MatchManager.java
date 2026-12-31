@@ -112,7 +112,23 @@ public final class MatchManager implements Listener {
         matches.put(b.getUniqueId(), match);
         audit("DUEL_START", match.matchId().toString(), "players=" + a.getUniqueId() + "," + b.getUniqueId() + "|kit=" + kit + "|arena=" + arena.name());
         match.start();
-        
+
+        return true;
+    }
+
+    public boolean startTierTest(Player applicant, Player tester, KitType kit) {
+        if (!startDirect(applicant, tester, kit)) return false;
+        Match match = matches.get(applicant.getUniqueId());
+        if (match == null) return false;
+        match.markTierTest(applicant.getUniqueId());
+        return true;
+    }
+
+    public boolean startTierDefense(Player challenger, Player defender, KitType kit) {
+        if (!startDirect(challenger, defender, kit)) return false;
+        Match match = matches.get(challenger.getUniqueId());
+        if (match == null) return false;
+        match.markTierDefense(defender.getUniqueId());
         return true;
     }
 
@@ -255,6 +271,9 @@ public final class MatchManager implements Listener {
                                 + match.matchId() + ": " + error.getMessage());
                     }
                     Bukkit.getScheduler().runTask(plugin, () -> {
+                        if (plugin.tierIntegration() != null) {
+                            plugin.tierIntegration().recordCompletedMatch(match, winner);
+                        }
                         pendingResults.remove(match.first());
                         pendingResults.remove(match.second());
                     });
@@ -277,6 +296,9 @@ public final class MatchManager implements Listener {
                 plugin.getLogger().warning("Could not save duel replay for " + match.matchId() + ": " + error.getMessage());
             }
         } else {
+            if (plugin.tierIntegration() != null) {
+                plugin.tierIntegration().cancelUnfinishedSpecialMatch(match);
+            }
             audit("DUEL_CANCEL", match.matchId().toString(),
                     "reason=no-winner|kit=" + match.kit() + "|arena=" + match.arena().name());
         }
